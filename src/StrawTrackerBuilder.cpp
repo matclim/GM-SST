@@ -51,6 +51,8 @@
 #include "GeoModelDBManager/GMDBManager.h"
 #include "GeoModelWrite/WriteGeoModel.h"
 
+#include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -161,6 +163,47 @@ GeoPhysVol* StrawTrackerBuilder::buildWorld() {
         specPhys->add(stationPhys);
     }
 
+    // ---- Decay vessel (helium / vacuum), upstream of station 0 -------------
+    // SHiP-frame extent: [front of station 0 - gap - 60 m, front - gap]. The
+    // spectrometer volume (which carries the field) starts at kSpecZ -
+    // kSpecHalfZ, inside that range, so the vessel is built in two pieces that
+    // abut there: one in the world, one inside the spectrometer (so any fringe
+    // field there still acts on it).
+    {
+        std::string key = m_decayVolMaterial;
+        std::transform(key.begin(), key.end(), key.begin(),
+                       [](unsigned char c){ return std::tolower(c); });
+        GeoMaterial* dvMat = Mm.decayVolumeMaterialByName(m_decayVolMaterial);  // throws on a bad name
+        if (key == "air") {
+            s_builtDecayVol = "air (no vessel)";
+            std::cout << "[StrawTrackerBuilder] decay volume: air (no vessel; whole world air)\n";
+        } else {
+            const double zHi   = kStationZ[0] - stationHalfZ_mm() - kDecayVolGap;   // SHiP mm
+            const double zLo   = zHi - kDecayVolLength;
+            const double zSpec = kSpecZ - kSpecHalfZ;                               // spectrometer front
+            auto place = [&](GeoPhysVol* mother, double motherZ, double z1, double z2,
+                             const std::string& name) {
+                if (z2 <= z1) return;
+                auto* box  = new GeoBox(kDecayVolHalfX * GU::mm, kDecayVolHalfY * GU::mm,
+                                        0.5 * (z2 - z1) * GU::mm);
+                auto* log  = new GeoLogVol(name, box, dvMat);
+                auto* phys = new GeoPhysVol(log);
+                mother->add(new GeoNameTag(name));
+                mother->add(new GeoTransform(GeoTrf::TranslateZ3D((0.5 * (z1 + z2) - motherZ) * GU::mm)));
+                mother->add(phys);
+            };
+            // 0.1 mm clear of the spectrometer face on each side: no shared surfaces
+            place(worldPhys, kWorldZOrigin, zLo, std::min(zHi, zSpec - 0.1), "DecayVolume");
+            place(specPhys,  kSpecZ,        std::max(zLo, zSpec + 0.1), zHi, "DecayVolumeInSpectrometer");
+            char buf[200];
+            snprintf(buf, sizeof buf, "%s, %.0f x %.0f x %.0f m, SHiP z %.1f-%.1f mm",
+                     key.c_str(), 2e-3 * kDecayVolHalfX, 2e-3 * kDecayVolHalfY,
+                     1e-3 * kDecayVolLength, zLo, zHi);
+            s_builtDecayVol = buf;
+            std::cout << "[StrawTrackerBuilder] decay volume: " << s_builtDecayVol << "\n";
+        }
+    }
+
     return worldPhys;
 }
 
@@ -176,6 +219,13 @@ void StrawTrackerBuilder::writeDB(GeoPhysVol* world, const std::string& filename
     world->exec(&writer);
     writer.saveToDB();
     std::cout << "[StrawTrackerBuilder] Geometry written to " << filename << "\n";
+}
+
+double StrawTrackerBuilder::stationHalfZ_mm() {
+    const double layerGap   = 5.0;
+    const double layerPitch = 2.0 * layHalfZ_mm() + layerGap;
+    const double stackHalfZ = 0.5 * (kNLayers - 1) * layerPitch + layHalfZ_mm();
+    return stackHalfZ + 10.0;
 }
 
 // =============================================================================
@@ -198,8 +248,7 @@ GeoPhysVol* StrawTrackerBuilder::buildStation(int stationID) {
     // Z stack: 4 layers spaced by layerPitch, centred on the station centre.
     const double layerGap   = 5.0;
     const double layerPitch = 2.0 * layHalfZ_mm() + layerGap;
-    const double stackHalfZ = 0.5 * (kNLayers - 1) * layerPitch + layHalfZ_mm();
-    const double stHalfZ    = (stackHalfZ + 10.0) * GU::mm;
+    const double stHalfZ    = stationHalfZ_mm() * GU::mm;
 
     auto* stationBox  = new GeoBox(stHalfX, stHalfY, stHalfZ);
     auto* stationLog  = new GeoLogVol("Station", stationBox, Mm.Air());

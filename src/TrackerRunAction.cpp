@@ -9,6 +9,8 @@
 #include "TrackerEventAction.h"
 
 #include "TFile.h"
+#include "TNamed.h"
+#include "StrawTrackerBuilder.h"
 #include "TTree.h"
 
 #include "G4Run.hh"
@@ -55,6 +57,10 @@ void TrackerRunAction::BeginOfRunAction(const G4Run*) {
 void TrackerRunAction::EndOfRunAction(const G4Run* run) {
     if (!m_evtAction || !m_rootFile || m_rootFile->IsZombie()) return;
 
+    // provenance: the medium the particles crossed before the tracker
+    m_rootFile->cd();
+    TNamed("SimDecayVolume", StrawTrackerBuilder::builtDecayVolume().c_str())
+        .Write("", TObject::kOverwrite);
     m_rootFile->Write();
     m_rootFile->Close();
     std::cout << "[TrackerRunAction] Thread " << G4Threading::G4GetThreadId()

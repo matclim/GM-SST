@@ -13,6 +13,10 @@
 //                                  (empty = uniform -0.15 T fallback)
 //   --frame-material <n>           Frame material (Aluminum, Mylar, Air)
 //                                                                 (default: Aluminum)
+//   --decay-volume   <n>           6 x 6 x 60 m decay vessel directly upstream of
+//                                  station 0: air (no vessel, as all samples
+//                                  before Dec 2026), helium (SHiP) or vacuum.
+//                                  Stations and the rest stay air. (default: air)
 //   --visualize                    Open interactive viewer
 //   --vis-macro      <file>        Vis macro                     (default: straw_vis.mac)
 //   --write-gdml                   Export GDML
@@ -69,6 +73,7 @@ struct Config {
     // New — field map and frame material
     std::string fieldMap      {""};
     std::string frameMaterial {"Aluminum"};
+    std::string decayVolume   {"air"};
     std::string dumpStraws    {""};
     std::string forceDecay    {""};
     std::string llpFile       {""};
@@ -96,6 +101,7 @@ static Config parseArgs(int argc, char** argv) {
         else if (a == "--db-out")          cfg.dbOut         = next(a.c_str());
         else if (a == "--field-map")       cfg.fieldMap      = next(a.c_str());
         else if (a == "--frame-material")  cfg.frameMaterial = next(a.c_str());
+        else if (a == "--decay-volume")    cfg.decayVolume   = next(a.c_str());
         else if (a == "--dump-straws")     cfg.dumpStraws     = next(a.c_str());
         else if (a == "--force-decay")     cfg.forceDecay     = next(a.c_str());
         else if (a == "--llp-file")        cfg.llpFile        = next(a.c_str());
@@ -144,7 +150,7 @@ int main(int argc, char** argv) {
     // Run manager
     auto* runMgr = G4RunManagerFactory::CreateRunManager(G4RunManagerType::SerialOnly);
     runMgr->SetUserInitialization(
-        new TrackerDetectorConstruction(cfg.fieldMap, cfg.frameMaterial));
+        new TrackerDetectorConstruction(cfg.fieldMap, cfg.frameMaterial, cfg.decayVolume));
     runMgr->SetUserInitialization(new FTFP_BERT());
  
     // Build gun config and pass to action initialisation

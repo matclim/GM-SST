@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cctype>
 #include <iostream>
+#include <stdexcept>
 
 namespace GU = GeoModelKernelUnits;
 
@@ -90,6 +91,38 @@ GeoMaterial* MaterialManager::Aluminum() {
     m_Aluminum->add(Al, 1.0);
     m_Aluminum->lock();
     return m_Aluminum;
+}
+
+// ── Helium (SHiP decay vessel) ───────────────────────────────────────────────
+// 1 atm, 20 C: 0.1664 kg/m3. X0 = 94.32 g/cm2 -> ~5670 m (air: ~304 m).
+GeoMaterial* MaterialManager::Helium() {
+    if (m_Helium) return m_Helium;
+    auto* He = new GeoElement("Helium", "He", 2, 4.0026 * GU::g / GU::mole);
+    m_Helium = new GeoMaterial("Helium", 0.1664e-3 * GU::g / GU::cm3);
+    m_Helium->add(He, 1.0);
+    m_Helium->lock();
+    return m_Helium;
+}
+
+// ── Vacuum (as G4_Galactic) ──────────────────────────────────────────────────
+GeoMaterial* MaterialManager::Vacuum() {
+    if (m_Vacuum) return m_Vacuum;
+    auto* H = new GeoElement("Hydrogen", "H", 1, 1.008 * GU::g / GU::mole);
+    m_Vacuum = new GeoMaterial("Vacuum", 1.0e-25 * GU::g / GU::cm3);
+    m_Vacuum->add(H, 1.0);
+    m_Vacuum->lock();
+    return m_Vacuum;
+}
+
+GeoMaterial* MaterialManager::decayVolumeMaterialByName(const std::string& name) {
+    std::string key = name;
+    std::transform(key.begin(), key.end(), key.begin(),
+                   [](unsigned char c){ return std::tolower(c); });
+    if (key == "air")                         return Air();
+    if (key == "helium" || key == "he")       return Helium();
+    if (key == "vacuum" || key == "galactic") return Vacuum();
+    throw std::invalid_argument("unknown decay-volume material '" + name +
+                                "' (use air, helium or vacuum)");
 }
 
 // ── Lookup by name (case-insensitive) ────────────────────────────────────────

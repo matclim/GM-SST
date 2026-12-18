@@ -121,6 +121,22 @@ public:
     void setFrameMaterial(const std::string& name) { m_frameMaterialName = name; }
     const std::string& frameMaterial() const { return m_frameMaterialName; }
 
+    // ---- Decay vessel ---------------------------------------------------------
+    // A 6 m x 6 m x 60 m box directly upstream of the first station, filled
+    // with the decay-volume medium. "air" (default) places NO vessel: the
+    // geometry is then identical to the productions made before Dec 2026, where
+    // the whole world was air. "helium" (SHiP) or "vacuum" place it. The
+    // stations and the rest of the world stay air either way.
+    static constexpr double kDecayVolHalfX  = 3000.0;    // 6 m
+    static constexpr double kDecayVolHalfY  = 3000.0;    // 6 m
+    static constexpr double kDecayVolLength = 60000.0;   // 60 m
+    static constexpr double kDecayVolGap    = 1.0;       // mm, to station 0 face
+    void setDecayVolumeMaterial(const std::string& name) { m_decayVolMaterial = name; }
+    const std::string& decayVolumeMaterial() const { return m_decayVolMaterial; }
+
+    /// Description of the decay volume of the last world built (provenance).
+    static const std::string& builtDecayVolume() { return s_builtDecayVol; }
+
     void writeDB(GeoPhysVol* world, const std::string& filename = "StrawTracker.db");
 
 private:
@@ -145,4 +161,9 @@ private:
 
     // ── State ─────────────────────────────────────────────────────────────
     std::string m_frameMaterialName = "Aluminum";
+    std::string m_decayVolMaterial  = "air";
+    inline static std::string s_builtDecayVol = "air (no vessel)";
+
+    /// Half-length in z of a station envelope [mm] (as built in buildStation).
+    static double stationHalfZ_mm();
 };

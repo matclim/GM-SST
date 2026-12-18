@@ -14,8 +14,12 @@ public:
     /// @param frameMaterial   material name for the view frames. Supported
     ///                        values: Aluminum / Aluminium / Al / Mylar / Air.
     ///                        Default: Aluminum.
+    /// @param decayVolume     medium of the 6x6x60 m decay vessel upstream of
+    ///                        station 0: air (default: no vessel, all air),
+    ///                        helium (SHiP) or vacuum.
     TrackerDetectorConstruction(std::string fieldMapFile = "",
-                                std::string frameMaterial = "Aluminum");
+                                std::string frameMaterial = "Aluminum",
+                                std::string decayVolume = "air");
 
     G4VPhysicalVolume* Construct() override;
     void ConstructSDandField() override;
@@ -23,4 +27,5 @@ public:
 private:
     std::string m_fieldMapFile;
     std::string m_frameMaterial;
+    std::string m_decayVolume;
 };

@@ -22,15 +22,18 @@
 #include <utility>
 
 TrackerDetectorConstruction::TrackerDetectorConstruction(std::string fieldMapFile,
-                                                         std::string frameMaterial)
+                                                         std::string frameMaterial,
+                                                         std::string decayVolume)
     : G4VUserDetectorConstruction(),
       m_fieldMapFile(std::move(fieldMapFile)),
-      m_frameMaterial(std::move(frameMaterial))
+      m_frameMaterial(std::move(frameMaterial)),
+      m_decayVolume(std::move(decayVolume))
 {}
 
 G4VPhysicalVolume* TrackerDetectorConstruction::Construct() {
     StrawTrackerBuilder builder;
     builder.setFrameMaterial(m_frameMaterial);
+    builder.setDecayVolumeMaterial(m_decayVolume);
 
     GeoPhysVol* geoWorld = builder.buildWorld();
     builder.writeDB(geoWorld, "StrawTracker.db");
